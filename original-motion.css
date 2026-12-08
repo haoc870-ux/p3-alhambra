@@ -1,0 +1,39 @@
+/* Original motion — Carol Hao. Replaces the third-party films; layout rules mirror the old video boxes. */
+.om-svg{display:block;width:100%;height:100%;overflow:visible}
+.om-wing{transform-box:view-box;transform-origin:0 0}
+.om-wing-inner{transform-box:view-box;transform-origin:0 0;animation:om-flap .5s ease-in-out infinite alternate}
+.om-flap--slow .om-wing-inner{animation-duration:.66s;animation-delay:-.2s}
+.om-butterfly.is-resting .om-wing-inner{animation:om-rest 2.8s ease-in-out infinite alternate}
+@keyframes om-flap{from{transform:scaleX(1)}to{transform:scaleX(.22)}}
+@keyframes om-rest{from{transform:scaleX(.96)}to{transform:scaleX(.7)}}
+
+/* Chapter divider (all chapter pages) */
+.chapter-video-divider .divider-motion{display:block;width:min(420px,36vw);aspect-ratio:420/236;height:auto;max-height:25svh}
+@media(max-width:760px){.chapter-video-divider .divider-motion{width:min(360px,64vw)}}
+
+/* Introduction: four stories, without the opening film the scroll is one screen shorter */
+.intro-heritage.is-pinned{height:550svh}
+
+@media(prefers-reduced-motion:reduce){.om-wing-inner{animation:none!important}}
+
+/* Next chapter */
+.next-chapter{border-top:1px solid var(--line);background:var(--page-bg,#fff)}
+.next-chapter-link{display:flex;flex-direction:column;align-items:center;gap:16px;padding:clamp(70px,9vw,120px) 24px;text-align:center;color:inherit;text-decoration:none}
+.next-chapter-label{font:400 12px/1.4 var(--caption);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.next-chapter-title{font:400 clamp(38px,4.6vw,64px)/1.08 var(--cover);letter-spacing:-.02em}
+.next-chapter-arrow{font:400 26px/1 var(--caption);transition:transform .35s ease}
+.next-chapter-link:hover .next-chapter-arrow,.next-chapter-link:focus-visible .next-chapter-arrow{transform:translateX(10px)}
+
+/* Colophon: image credits */
+.colophon-credits{padding-top:30px;margin-top:30px;border-top:1px solid rgba(23,25,21,.15)}
+.colophon-credits summary{cursor:pointer;list-style:none;display:inline-flex;gap:10px;align-items:center}
+.colophon-credits summary::-webkit-details-marker{display:none}
+.colophon-credits summary::after{content:"+";font-size:13px;opacity:.8}
+.colophon-credits details[open] summary::after{content:"–"}
+.colophon-credits p.colophon-value{display:block;max-width:62rem;margin:16px 0 0}
+.colophon-credits ul.colophon-value{display:block;max-width:62rem;margin:14px 0 0;padding:0 0 0 1.1em}
+.colophon-credits li{margin:0 0 6px}
+.colophon-credits strong{font-weight:400;font-style:italic}
+
+/* Forms, pendant rows: without chains the gap between the two rows reads wider, so close it slightly. */
+body[data-page="forms"] main .moods-marquees .moods-marquee + .moods-marquee{margin-top:-2vw}

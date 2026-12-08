@@ -1127,23 +1127,25 @@ function getMotifReadingProgress(section, stage, nav) {
 // V73: unadorned film, final-frame overlay, and a fresh playback when revisiting from above.
 (() => {
  const section=document.querySelector('[data-making-finale]');if(!section)return;
- const video=section.querySelector('[data-finale-video]'),copy=section.querySelector('[data-finale-copy]'),play=section.querySelector('[data-finale-play]');
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');let complete=false,entered=false;
- document.documentElement.classList.add('has-making-finale');video.controls=false;video.muted=true;
+ // Original motion (original-motion.js) replaces the earlier third-party film.
+ const motion=section.querySelector('[data-finale-motion]'),copy=section.querySelector('[data-finale-copy]');
+ if(!motion||!motion.motion){return;}
+ const player=motion.motion;let complete=false,entered=false;
+ document.documentElement.classList.add('has-making-finale');
  function conceal(){copy.setAttribute('aria-hidden','true');copy.inert=true;}
- function finish(){complete=true;section.classList.add('is-complete');copy.removeAttribute('aria-hidden');copy.inert=false;play.hidden=true;}
- function reset(){complete=false;entered=false;section.classList.remove('is-complete');conceal();video.pause();video.currentTime=0;play.hidden=true;}
- async function start(){if(complete)return;entered=true;try{await video.play();play.hidden=true;}catch{play.hidden=false;}}
- conceal();video.addEventListener('ended',finish);video.addEventListener('error',finish);play.addEventListener('click',start);
+ function finish(){complete=true;section.classList.add('is-complete');copy.removeAttribute('aria-hidden');copy.inert=false;}
+ function reset(){complete=false;entered=false;section.classList.remove('is-complete');conceal();player.reset();}
+ function start(){if(complete)return;entered=true;player.play();}
+ conceal();motion.addEventListener('motionend',finish);
  const observer=new IntersectionObserver(entries=>{for(const entry of entries){
-  if(entry.intersectionRatio>=.45){if(reduced.matches)play.hidden=complete;else start();}
-  else if(entry.intersectionRatio<.15){video.pause();if(entered&&entry.boundingClientRect.top>=innerHeight-2)reset();}
- }},{threshold:[0,.15,.45]});observer.observe(video);
+  if(entry.intersectionRatio>=.45)start();
+  else if(entry.intersectionRatio<.15){player.pause();if(entered&&entry.boundingClientRect.top>=innerHeight-2)reset();}
+ }},{threshold:[0,.15,.45]});observer.observe(motion);
 })();
 
 // V72: quote and body crossfade in one pinned reading window; scroll then moves the prose.
 (() => {
- const video=document.querySelector('[data-system-video]');
+ const video=document.querySelector('[data-system-image]');
  if(!video) return;
  const scene=video.closest('.forms-system-scene');
  const stage=scene.querySelector('.forms-system-stage');
@@ -1155,7 +1157,6 @@ function getMotifReadingProgress(section, stage, nav) {
  let pending=false,active=false,layout=null;
  const clamp=x=>Math.max(0,Math.min(1,x));
  const ease=x=>x*x*(3-2*x);
- video.muted=true;
  function measure(){
   if(reduced.matches||!wide.matches){scene.style.height='';layout=null;paint();return;}
   const height=stage.clientHeight;
@@ -1181,9 +1182,8 @@ function getMotifReadingProgress(section, stage, nav) {
   copy.setAttribute('aria-hidden',String(blend<.02));
  }
  function schedule(){if(!pending){pending=true;requestAnimationFrame(paint);}}
- function play(){if(active&&!reduced.matches)video.play().catch(()=>{});else video.pause();}
- if('IntersectionObserver' in window)new IntersectionObserver(entries=>{active=entries[0].isIntersecting;play();},{threshold:0}).observe(scene);
- video.addEventListener('loadeddata',play);
+ // Playback of the original motion is handled in original-motion.js.
+ function play(){}
  window.addEventListener('scroll',schedule,{passive:true});
  window.addEventListener('resize',measure,{passive:true});
  reduced.addEventListener('change',()=>{play();measure();});wide.addEventListener('change',measure);
@@ -1193,15 +1193,7 @@ function getMotifReadingProgress(section, stage, nav) {
 })();
 
 // V72: small decorative films divide each chapter lead from its first section.
-(() => {
- const videos=[...document.querySelectorAll('[data-divider-video]')];
- if(!videos.length||!('IntersectionObserver' in window))return;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- new IntersectionObserver(entries=>entries.forEach(entry=>{
-  const v=entry.target;v.muted=true;
-  if(entry.isIntersecting&&!reduced.matches)v.play().catch(()=>{});else v.pause();
- }),{threshold:.1}).observe(videos[0]);
-})();
+// Now drawn and played by original-motion.js.
 
 // V72: give static reading passages the Making entrance, leaving scroll-reading scenes alone.
 (() => {
@@ -1240,21 +1232,17 @@ function getMotifReadingProgress(section, stage, nav) {
 // V73: normal page scrolling changes the colored panel and crossfades four stories.
 (() => {
  const scene=document.querySelector('[data-heritage]');if(!scene)return;
- const stage=scene.querySelector('.intro-heritage-stage'),film=scene.querySelector('[data-heritage-film]'),video=scene.querySelector('[data-luck-film]'),play=scene.querySelector('[data-luck-play]'),panels=[...scene.querySelectorAll('[data-heritage-panel]')];
+ const stage=scene.querySelector('.intro-heritage-stage'),panels=[...scene.querySelectorAll('[data-heritage-panel]')];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),wide=matchMedia('(min-width: 761px)');let ticking=false;
  const clamp=n=>Math.max(0,Math.min(1,n));
  function paint(){ticking=false;const desktop=wide.matches&&!reduced.matches;scene.classList.toggle('is-pinned',desktop);
- if(!desktop){panels.forEach(p=>{p.style.opacity='1';p.inert=false;p.removeAttribute('aria-hidden');});film.style.opacity='1';return;}
+ if(!desktop){panels.forEach(p=>{p.style.opacity='1';p.inert=false;p.removeAttribute('aria-hidden');});return;}
  const nav=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height'))||72;
  const h=stage.offsetHeight,progress=Math.max(0,(nav-scene.getBoundingClientRect().top)/h);
- const filmOpacity=1-clamp((progress-.78)/.5);film.style.opacity=filmOpacity;film.inert=filmOpacity<.1;
- let active=Math.max(0,Math.min(3,Math.floor(progress-1.0)));
- panels.forEach((p,i)=>{const enter=clamp((progress-(i+1))/.4),leave=i===3?1:1-clamp((progress-(i+2))/.4);const opacity=Math.min(enter,leave);p.style.opacity=opacity;p.style.transform=`translateY(${(1-enter)*22}px)`;p.inert=opacity<.5;p.setAttribute('aria-hidden',String(opacity<.5));});
+ let active=Math.max(0,Math.min(3,Math.floor(progress)));
+ panels.forEach((p,i)=>{const enter=i===0?1:clamp((progress-i)/.4),leave=i===3?1:1-clamp((progress-(i+1))/.4);const opacity=Math.min(enter,leave);p.style.opacity=opacity;p.style.transform=`translateY(${(1-enter)*22}px)`;p.inert=opacity<.5;p.setAttribute('aria-hidden',String(opacity<.5));});
  scene.style.setProperty('--heritage-green',active%2?'1':'0');
  }
  function schedule(){if(!ticking){ticking=true;requestAnimationFrame(paint);}}
- async function start(){if(video.ended)return;try{await video.play();play.hidden=true;}catch{play.hidden=false;}}
- play.addEventListener('click',start);video.addEventListener('ended',()=>{play.hidden=true;});
- new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting&&!reduced.matches)start();else video.pause();}),{threshold:.3}).observe(film);
  window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);wide.addEventListener('change',schedule);reduced.addEventListener('change',schedule);schedule();
 })();
